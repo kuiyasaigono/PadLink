@@ -1,0 +1,23 @@
+PadLink Wii U — third-party notices
+
+PadLink links the following Wii U libraries under the GNU Lesser General
+Public License, version 3. The accompanying LGPL-3.0.txt and GPL-3.0.txt
+contain the license texts. The Wii U build instructions identify the SDK
+image versions used to compile and relink the plugin.
+
+WiiUPluginSystem (libwups)
+https://github.com/wiiu-env/WiiUPluginSystem
+
+libnotifications
+https://github.com/wiiu-env/libnotifications
+
+libmappedmemory
+https://github.com/wiiu-env/libmappedmemory
+
+PadLink's Wii U Makefile is adapted from ScreenCapturePlugin by SudoTronics
+(repository Sudachi-E/ScreenCapturePlugin) under the GNU General Public
+License, version 3. The target, source and include directories and library
+search paths were changed for PadLink.
+https://github.com/Sudachi-E/ScreenCapturePlugin/blob/988c6a6bac3b235acf174b12b4542af0d410cbb8/Makefile
+
+This software is based in part on the work of the Independent JPEG Group.

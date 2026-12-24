@@ -1,0 +1,60 @@
+PadLink Wii U 0.7 / 2026-12-24 / GPL-3.0 (Plugin/LICENSE)
+This is the Aroma game and Wii U Menu plugin. Existing Windows PadLink 0.3 receivers
+understand its original PAD1, AUD1 and PLT1 packets without modification.
+Only wiiu/environments/aroma/plugins/PadLink.wps goes to the console.
+
+The Makefile is adapted from SudoTronics' GPL-3.0 ScreenCapturePlugin
+at 988c6a6bac3b235acf174b12b4542af0d410cbb8.
+References for GX2, audio, buffer formats and bit fields
+https://github.com/wiiu-env/ScreenshotWUPS
+https://github.com/wiiu-env/SwipSwapMe
+https://github.com/devkitPro/wut
+https://github.com/Sudachi-E/ScreenCapturePlugin
+https://github.com/cemu-project/Cemu
+https://github.com/decaf-emu/decaf-emu
+
+Version 0.5 uses WUPS native conflict-checked hotkeys, config items and storage.
+The start/stop mask for GamePad 1 is L | R | D-pad Up (0x230).
+Version 0.6 updates the title lifecycle and GAME_AND_MENU hooks.
+The active request survives a supported title switch in RAM only.
+Keys and manual IP settings use WUPS storage. No auto-start flag on disk.
+Test bars are embedded; optional regeneration: bash Tests/bars.sh
+(requires g++, ImageMagick and Python 3). IP tests:
+g++ -std=c++20 Tests/ip_test.cpp -o /tmp/ip_test && /tmp/ip_test
+The worker test covers menu/game/foreground changes, network, timing,
+timeout, no stale reuse, and manual cancellation with simulated callbacks.
+https://github.com/wiiu-env/WiiUPluginSystem
+https://github.com/wiiu-env/ButtonComboModule
+
+Version 0.7 adds five per-session profiles, paced UDP fragmentation,
+a bounded packet budget, adaptive quality, 854x480 4:2:2 and scaled video,
+optional 30 fps targets, and variable-size SD clips. Use PC 0.6 in this package.
+Run from Source/WiiU/:
+g++ -std=c++20 -O2 -Wall -Wextra Tests/send_test.cpp -o /tmp/tx && /tmp/tx
+bash Tests/clip_test.sh
+The latter requires FFmpeg and ImageMagick 7.
+The PPC oracle tests the original pixel unpackers and reference path.
+The new scaler is tested in Tests/video_test.cpp.
+
+Build from Source/WiiU/ with DEVKITPRO and DEVKITPPC set.
+Base ghcr.io/wiiu-env/devkitppc:20260504. Merge /artifacts into DEVKITPRO
+from ghcr.io/wiiu-env/wiiupluginsystem:20260418, libmappedmemory:20260331
+and libnotifications:20260404. Includes PPC libjpeg-turbo and WUT.
+export PATH="$DEVKITPRO/tools/bin:$DEVKITPPC/bin:$PATH"
+export SOURCE_DATE_EPOCH=1798118400
+make -C Plugin clean
+make -C Plugin -j4
+The output is Plugin/PadLink.wps. Do not copy the build directory.
+
+Optional unit tests from Source/WiiU/ on Linux
+g++ -std=c++20 -O2 -pthread Tests/video_test.cpp -o /tmp/padcheck
+/tmp/padcheck
+bash Tests/worker/run.sh
+(cd Tests/ppc && bash build.sh && python3 check.py)
+
+The video tests use a software GX2 stand-in, including synthetic callbacks,
+allocation failures, pitch, mip, slice and status checks. The worker tests
+use simulated platform, I/O and timing functions. The last command needs
+devkitPPC, qemu-ppc in PATH, Linux and Python/NumPy. It runs a freestanding
+big-endian PowerPC pixel converter on deterministic synthetic samples.
+None of these tests runs the entire WPS in a Wii U emulator or physical Wii U.

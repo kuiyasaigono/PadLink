@@ -1,0 +1,409 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,"><title>PadLink 0.6 • Wii U GamePad</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--accent:#66eace;--sub:#a8bcd2;--line:#2a3c50;--panel:#132338}
+body{background:#09121e;color:#f2f6fc;font:15px/1.55 system-ui,"Yu Gothic UI",sans-serif;width:min(94%,920px);margin:20px auto 40px}
+header,nav,.row,.tools,.ticks{display:flex;align-items:center;justify-content:space-between;gap:8px 14px;flex-wrap:wrap}
+header{font-weight:650;letter-spacing:.03em}header b{color:var(--accent);font-size:19px;letter-spacing:.08em;margin-right:14px}
+#sender,small,.small{color:var(--sub);font-weight:400;font-size:13px}
+canvas{display:block;width:100%;aspect-ratio:854/480;background:#020508;border-radius:12px}
+main{position:relative;margin:14px 0}#wait{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:var(--sub);pointer-events:none}#wait[hidden]{display:none}
+nav{justify-content:flex-start;margin:0 0 14px}button,a{font:inherit;cursor:pointer;color:#e8f1ff;background:#21374d;padding:8px 15px;border-radius:8px;text-decoration:none;border:0;font-weight:600}
+#listen[aria-pressed=false],.presets button[aria-pressed=true]{color:#081729;background:var(--accent)}
+button:hover,a:hover{filter:brightness(1.15)}button:disabled{opacity:.5;cursor:default}
+#shot{margin-left:auto}section,details{padding:14px 0;border-top:1px solid var(--line)}
+.row{justify-content:start}strong{color:#ffb779}strong.live,output{color:var(--accent)}summary{cursor:pointer}
+p{color:#b8cadc;margin:6px 0}code{color:#dcfaff;user-select:all;font-size:15px}#setup a{font-family:monospace;display:inline-block;margin:3px 8px 3px 0;padding:5px 12px}
+.mixer{display:grid;grid-template-columns:1fr 1fr;gap:24px;background:var(--panel);border:1px solid var(--line);padding:17px 20px;border-radius:14px}
+.mixer>div{min-width:0}label{font-weight:650}output{font:600 20px/1.25 ui-monospace,monospace}
+input[type=range]{display:block;width:100%;margin:8px 0 7px;accent-color:var(--accent);cursor:pointer;height:22px}
+.presets{display:flex;gap:6px}.presets button{font-size:13px;flex:1;padding:6px 2px}
+.tools{margin:10px 0 14px;font-size:13px;color:var(--sub)}.tools button{padding:6px 12px}
+@media(max-width:630px){.mixer{grid-template-columns:1fr;gap:18px}#monitor{order:3;width:100%}body{margin-top:12px}header b{font-size:17px}.tools{gap:7px}}
+body.obs{margin:0;width:100vw;height:100vh;background:transparent;overflow:hidden}.obs canvas{margin:0;height:100vh;border-radius:0;background:transparent}.obs main{margin:0}.obs header,.obs #wait,.obs footer{display:none}
+</style></head><body>
+<header><div><b>PADLINK</b>Wii U GamePad　<small>PC 0.6</small></div><span id="sender">接続待ち</span></header>
+<main><canvas width="854" height="480"></canvas><div id="wait">映像を待っています</div></main>
+<footer>
+<nav><button id="listen" aria-pressed="false">音を聴く</button><span class="small" id="monitor">プレビューは消音中</span><a href="/sync" target="_blank" rel="noopener">キャプボと同期</a><button id="shot" disabled>スクショ保存</button></nav>
+<div class="mixer">
+<div>
+<div class="ticks"><label for="volume">音量</label><output id="vol" for="volume">100%</output></div>
+<input type="range" id="volume" value="100" min="0" max="400" step="5">
+<div class="presets"><button data-vol="100">等倍</button><button data-vol="150">150%</button><button data-vol="200">200%</button><button data-vol="400">400%</button></div>
+</div>
+<div>
+<div class="ticks"><label for="tone">明るさ補正</label><output id="light" for="tone">100%</output></div>
+<input type="range" id="tone" value="100" min="0" max="100" step="1">
+<div class="presets"><button data-tone="0">オフ</button><button data-tone="50">弱め</button><button data-tone="100">sRGB</button></div>
+</div>
+</div>
+<div class="tools"><span id="saveMsg" role="status">音量と明るさはOBSにも反映されます。</span><button id="save">設定を保存</button></div>
+<section><div class="row"><strong id="video">映像待ち</strong><strong class="live" id="fps"></strong><strong id="audio">音声待ち</strong></div>
+<p id="test" class="small">通信テスト待ち</p><p id="help"></p></section>
+<details><summary>操作・OBS・PCのIPアドレス</summary>
+<p>GamePadで L ＋ R ＋ 十字キー上 を押すと開始・停止します。Wii U版0.6以降ではソフトを切り替えると対応画面で自動再開します。映したくない画面を開く前に停止してください。</p>
+<p>Wii U版0.7では、L＋十字キー下＋マイナス → PadLink → Video quality で画質を変更できます。映像が途切れるときは「640x360 / 30」、文字の細かさを保ちたいときは「HQ 854x480 / 15」を試してください。</p>
+<p>OBSのブラウザソース　<code>http://127.0.0.1:32146/obs</code>　854 × 480</p>
+<p>映像には同期用の待ち時間を追加しません。キャプボとの差は「キャプボと同期」で調べられます。音切れが続く場合は、使うページのURLの末尾に <code>?buffer=stable</code> を付けます。</p>
+<p>OBSで音声を管理する場合は「OBSで音声を制御」をオンにし、プレビューは消音のままにします。テレビの音と重なる場合はどちらかをミュートしてください。</p>
+<p>音量100%が元の音です。大きな音には音割れを抑える処理が入ります。sRGBはスプラトゥーンなどで暗く映る部分を明るくします。設定を保存すると、次の起動時にも反映されます。</p>
+<p>送信先を変更するときは、Wii Uと同じLANのアドレスを選択してください。</p><div id="setup">確認中</div><p class="small">保存先はSDカードの wiiu/padlink.txt です。ファイル名に (1) などが付いたら外してください。</p></details>
+</footer>
+<script>
+'use strict';
+const obs=location.pathname==='/obs',el=id=>document.getElementById(id),canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d',{willReadFrequently:true,desynchronized:true});
+const stage=document.createElement('canvas'),readback=stage.getContext('2d',{willReadFrequently:true,alpha:false});
+const query=new URLSearchParams(location.search), lead=query.get('buffer')==='stable' ? .072 : .028, backlog=lead>.05 ? .072 : .042;
+if(obs)document.body.className='obs';
+if(lead>.05)el('monitor').textContent='プレビューは消音中（音声安定）';
+let ended=false,raw=null,converted=null,volume=100,tone=100,dirty=false,sending=false,saveAsked=false,postTimer=0;
+const lut=new Uint8Array(256);
+// Clamp and apply the display correction in the same lookup on the 4:2:2 path.
+const sat=new Uint32Array(1024);
+function rebuild(){
+ for(let i=0;i<256;i++){
+  const x=i/255,s=x<=.0031308?12.92*x:1.055*x**(1/2.4)-.055;
+  lut[i]=Math.round(255*(x+(s-x)*tone/100));
+ }
+ for(let i=0;i<1024;i++)sat[i]=lut[Math.max(0,Math.min(255,i-384))];
+}
+function draw(){
+ if(!raw)return;
+ if(raw.planes){
+  jfif422(raw.bytes,raw.planes,converted.data,raw.width,raw.height);
+  ctx.putImageData(converted,0,0);return;
+ }
+ if(!tone){ctx.putImageData(raw,0,0);return}
+ const src=raw.data,dst=converted.data;
+ for(let i=0;i<src.length;i+=4){
+  dst[i]=lut[src[i]];dst[i+1]=lut[src[i+1]];dst[i+2]=lut[src[i+2]];dst[i+3]=255;
+ }
+ ctx.putImageData(converted,0,0)
+}
+// Full-range JFIF. Interpolate each pair of chroma samples horizontally
+// before the integer RGB conversion. Reuse an RGBA output and two alternating
+// YUV buffers. A tone change can redraw the last completed frame while copying.
+function rgbword(y,cb,cr){
+ const t=y+384;
+ return (sat[t+((cr*91881+32768)>>16)] |
+   (sat[t+((32768-22554*cb-46802*cr)>>16)]<<8) |
+   (sat[t+((cb*116130+32768)>>16)]<<16) | 0xff000000);
+}
+function jfif422(bytes,planes,rgb,width,height){
+ const [yp,cb,cr]=planes,end=width/2-1;
+ const words=new Uint32Array(rgb.buffer,rgb.byteOffset,rgb.length>>2);
+ for(let row=0,d=0;row<height;row++){
+  let y=yp.offset+row*yp.stride,b=cb.offset+row*cb.stride,r=cr.offset+row*cr.stride;
+  let lb=bytes[b],lr=bytes[r],u=lb,v=lr;
+  for(let c=0;c<=end;c++){
+   const rb=bytes[b+(c<end?c+1:end)],rr=bytes[r+(c<end?c+1:end)];
+   const bu=u*3-511,rv=v*3-511;
+   words[d++]=rgbword(bytes[y++],(bu+lb)>>2,(rv+lr)>>2);
+   words[d++]=rgbword(bytes[y++],(bu+rb+1)>>2,(rv+rr+1)>>2);
+   lb=u;lr=v;u=rb;v=rr;
+  }
+ }
+}
+
+const native422=typeof ImageDecoder==='function'&&new Uint8Array(Uint32Array.of(1).buffer)[0]===1&&query.get('decode')!=='classic';
+let spare=null,decodeErrors=0;
+function has422(j){
+ // Known baseline JPEG header emitted by the Wii U plugin.
+ if(j[0]!==255||j[1]!==216)return false;
+ let i=2;
+ while(i+4<j.length&&j[i]===255){
+  const tag=j[i+1],n=j[i+2]*256+j[i+3];
+  if(n<2||i+n+2>j.length||tag===218)return false;
+  if(tag===192)return n===17&&j[i+9]===3&&j[i+11]===0x21&&j[i+14]===0x11&&j[i+17]===0x11;
+  i+=n+2;
+ }
+ return false;
+}
+async function decodeJPEG(jpeg){
+ if(native422&&decodeErrors<2&&has422(jpeg)){
+  let decoder,frame;
+  try{
+   decoder=new ImageDecoder({data:jpeg,type:'image/jpeg'});
+   frame=(await decoder.decode()).image;
+   const w=frame.codedWidth,h=frame.codedHeight;
+   if(frame.format==='I422'&&w>0&&w<=864&&!(w&1)&&h>0&&h<=480&&
+      frame.displayWidth===w&&frame.displayHeight===h&&frame.colorSpace.fullRange){
+    const size=frame.allocationSize();
+    if(size===w*h*2){
+     if(!spare||spare===raw?.bytes||spare.length!==size)spare=new Uint8Array(size);
+     const bytes=spare,planes=await frame.copyTo(bytes);
+     if(planes.length===3){
+      spare=raw?.bytes||null;
+      return {bytes,planes,width:w,height:h};
+     }
+    }
+   }
+   decodeErrors++;
+  }catch{decodeErrors++}
+  finally{frame?.close();decoder?.close()}
+ }
+ return createImageBitmap(new Blob([jpeg],{type:'image/jpeg'}));
+}
+function renderImage(image){
+ if(canvas.width!==image.width||canvas.height!==image.height){
+  canvas.width=image.width;canvas.height=image.height;converted=null;
+ }
+ // Only publish the corrected image. Do not show the uncorrected intermediate.
+ if(image.planes)raw=image;
+ else{
+  if(stage.width!==canvas.width||stage.height!==canvas.height){
+   stage.width=canvas.width;stage.height=canvas.height;
+  }
+  readback.drawImage(image,0,0);
+  raw=readback.getImageData(0,0,canvas.width,canvas.height);
+ }
+ if(!converted)converted=ctx.createImageData(canvas.width,canvas.height);
+ draw();
+ el('shot').disabled=false;el('wait').hidden=true;
+}
+function clearImage(){
+ raw=null;ctx.clearRect(0,0,canvas.width,canvas.height);el('wait').hidden=false;el('shot').disabled=true;
+}
+el('shot').onclick=()=>{
+ if(!raw||ended)return;
+ canvas.toBlob(blob=>{
+  if(!blob)return;
+  const a=document.createElement('a');
+  a.download='PadLink-'+new Date().toISOString().replace(/[:.]/g,'-')+'.png';
+  a.href=URL.createObjectURL(blob);a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+ },'image/png')
+};
+function apply(v,t){
+ if(!Number.isInteger(v)||!Number.isInteger(t)||v<0||v>400||t<0||t>100)return;
+ volume=v;
+ if(tone!==t){tone=t;rebuild();draw()}
+ el('volume').value=v;el('tone').value=t;el('vol').value=v+'%';el('light').value=t+'%';
+ document.querySelectorAll('[data-vol]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.vol===v)));
+ document.querySelectorAll('[data-tone]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.tone===t)));
+}
+function setUser(v,t,save=false){
+ if(obs||ended)return;
+ apply(v,t);dirty=true;saveAsked=saveAsked||save;
+ el('saveMsg').textContent=save?'保存しています…':'調整中…';
+ if(!postTimer&&!sending)postTimer=setTimeout(postSettings,90);
+}
+async function postSettings(){
+ postTimer=0;if(sending||!dirty||ended)return;
+ sending=true;dirty=false;
+ const save=saveAsked;saveAsked=false;
+ try{
+  const res=await fetch('/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({volume,tone,save})});
+  if(!res.ok)throw Error();
+  if(!dirty)el('saveMsg').textContent=save?'このPCに保存しました。':'OBSにも反映しました。次回も使うには設定を保存してください。';
+ }catch{el('saveMsg').textContent='設定の反映に失敗しました。受信ソフトを確認してください。'}
+ finally{sending=false;if(dirty&&!ended)postTimer=setTimeout(postSettings,100)}
+}
+async function readSettings(){
+ try{const res=await fetch('/settings',{cache:'no-store'});if(!res.ok)throw Error();
+  const p=await res.json();if(!dirty&&!sending)apply(p.volume,p.tone);
+ }catch{if(!obs)el('saveMsg').textContent='設定を読み込めませんでした。'}
+ if(obs&&!ended)setTimeout(readSettings,600);
+}
+el('volume').oninput=e=>setUser(+e.target.value,tone);
+el('tone').oninput=e=>setUser(volume,+e.target.value);
+document.querySelectorAll('[data-vol]').forEach(b=>b.onclick=()=>setUser(+b.dataset.vol,tone));
+document.querySelectorAll('[data-tone]').forEach(b=>b.onclick=()=>setUser(volume,+b.dataset.tone));
+el('save').onclick=()=>setUser(volume,tone,true);
+rebuild();apply(100,100);
+
+function finish(){
+ if(ended)return; ended=true;
+ videoAbort.abort();if(ac)stop();el('fps').textContent='';
+ clearImage();document.querySelectorAll('button,input').forEach(b=>b.disabled=true);
+ el('wait').textContent='受信を終了しました';el('sender').textContent='オフライン';
+ el('listen').disabled=true;el('video').textContent='';el('audio').textContent='';
+ el('help').textContent='受信ソフトと開いているタブ数を確認し、この画面を更新してください。'
+}
+let setupDone=false;
+function config(ips){
+ const box=el('setup');box.textContent='';
+ for(let ip of ips){
+ const a=document.createElement('a');a.textContent=ip;a.download='padlink.txt';
+ a.href=URL.createObjectURL(new Blob([ip+'\n'],{type:'text/plain'}));box.append(a);
+ }
+ if(!ips.length)box.textContent='自宅LANのIPv4が見つかりません。接続後に受信アプリを再起動してください。';
+ setupDone=true
+}
+const fresh=age=>age>=0&&age<2;
+async function health(){
+ if(ended)return;
+ try{
+ const s=await(await fetch('/status')).json();
+ if(!setupDone)config(s.IPs||[]);
+ const live=fresh(s.VideoAge),audio=fresh(s.AudioAge),parts=fresh(s.ChunkAge),sound=fresh(s.SignalAge);
+ el('sender').textContent=(parts||audio)?'受信元　'+s.Source:'受信待ち　UDP 32145';
+ el('video').textContent=live?'映像　'+s.Width+' × '+s.Height:parts?'映像　分割データのみ到着':'映像待ち';
+ const now=performance.now();
+ const played=displayed-displayBase;
+ const drawn=1000*played/Math.max(1,now-displayTime);
+ el('fps').textContent=live?'受信 '+s.FPS+' fps　描画 '+(now-displayTime>500?drawn.toFixed(1):'–')+' fps':'';
+ displayTime=now;displayBase=displayed;
+ el('audio').textContent=audio?'音声　'+s.Hz/1000+' kHz　'+(sound?'信号あり':'無音'):'音声待ち';
+ el('video').classList.toggle('live',live);el('audio').classList.toggle('live',audio&&sound);
+ el('test').textContent=s.TestAge>=0?'最終通信テスト　'+s.TestSource+'　'+s.TestTime+'　'+s.TestText:'通信テスト待ち';
+ el('help').textContent=['06 SWITCH','07 SWITCH','08 SWITCH'].includes(s.TestText)&&s.TestAge<40?'ソフト切り替え中です。次のGamePad画面を待っています。':fresh(s.TestAge)&&s.TestText==='AUDIO ONLY'?'音声専用モードです。L＋ZR＋Yで停止してから、L＋R＋十字キー上で映像も開始します。':live?(audio?'':'映像のみ届いています。Wii U側の音声設定を確認してください。'):parts?'映像の一部しか届いていません。PCを有線LANにつなぐか、Wii Uをルーターに近づけてください。':(fresh(s.TestAge)||audio)?'通信は届いています。ゲーム内の映像転送を確認してください。':'同じLANか、PCのIPv4とプライベートネットワークの受信許可を確認してください。';
+ }catch{finish();return}
+ setTimeout(health,1200)
+}
+// Exactly one decode plus the newest complete frame. Do not queue a trail
+// of images when decoding or foreground rendering is slower than the source.
+let displayed=0,displayBase=0,displayTime=performance.now();
+let decoding=false,latest=null,generation=0;
+const videoAbort=new AbortController();
+function framePart(jpeg){
+ if(!jpeg){
+  generation++;latest=null;
+  if(raw&&ac)forgetAudio();
+  if(raw){clearImage();el('wait').textContent='次の映像を待っています'}
+  return;
+ }
+ if(!obs && document.hidden)return;
+ latest=jpeg;
+}
+async function decodeLatest(){
+ decoding=true;
+ try{
+  while(!ended&&latest){
+   const jpeg=latest,gen=generation;latest=null;
+   let bitmap;
+   try{
+    bitmap=await decodeJPEG(jpeg);
+    if(!ended&&gen===generation&&bitmap.width<=864&&bitmap.height<=480&&(obs||!document.hidden)){
+     renderImage(bitmap);displayed++;
+    }
+   }catch{ /* skip one corrupt JPEG without restarting the receiver */ }
+   finally{bitmap?.close?.()}
+  }
+ }finally{decoding=false}
+}
+async function video(){
+ if(ended)return;
+ try{
+  const r=await fetch('/video',{signal:videoAbort.signal});
+  if(!r.ok)throw Error('stream');
+  const reader=r.body.getReader(),hdr=new Uint8Array(4),view=new DataView(hdr.buffer);
+  const buf=new Uint8Array(1200*256);
+  let hn=0,need=0,have=0;
+  while(!ended){
+   const {done,value}=await reader.read();
+   if(done)break;
+   let i=0;
+   while(i<value.length){
+    if(!need){
+     const n=Math.min(4-hn,value.length-i);
+     hdr.set(value.subarray(i,i+n),hn);hn+=n;i+=n;
+     if(hn!==4)continue;
+     hn=0;need=view.getUint32(0,true);
+     if(need>buf.length)throw Error('frame too large');
+     if(!need){framePart(null);continue}
+    }
+    const n=Math.min(need-have,value.length-i);
+    if(!have&&n===need){
+     // The entire frame fits in this read. Skip the extra copy to the staging array.
+     if(obs||!document.hidden)framePart(value.subarray(i,i+n));
+     i+=n;need=0;continue;
+    }
+    buf.set(value.subarray(i,i+n),have);have+=n;i+=n;
+    if(have===need){
+     if(obs||!document.hidden)framePart(buf.slice(0,have));
+     need=0;have=0;
+    }
+   }
+   // Coalesce bursts before starting an asynchronous decode. Never wait for vsync here.
+   if(latest&&!decoding)decodeLatest();
+  }
+ }catch{}
+ if(!ended)finish();
+}
+let ac=null,control=null,playTime=0,amp=0;
+// Identical gain for both channels. Leave unboosted samples unchanged.
+// Above the knee, smoothly approach full scale without hard clipping.
+function limited(peak,g){
+ if(g<=1||peak*g<=.88)return g;
+ const over=peak*g-.88;
+ return Math.max(1,(.88+over/(1+over/.12))/peak);
+}
+function mix(pcm,rate,l,r){
+ const target=volume/100,step=4/(rate*.025);
+ for(let i=0;i<l.length;i++){
+  const x=pcm.getInt16(4*i,true)/32768,y=pcm.getInt16(4*i+2,true)/32768;
+  amp+=Math.max(-step,Math.min(step,target-amp));
+  const ratio=limited(Math.max(Math.abs(x),Math.abs(y)),amp);
+  l[i]=x*ratio;r[i]=y*ratio;
+ }
+}
+const queued=new Set();
+function forgetAudio(){
+ for(const s of queued){try{s.stop();s.disconnect()}catch{}}
+ queued.clear();playTime=0;amp=0;
+}
+function schedule(pcm,rate,context){
+ const now=context.currentTime,frames=pcm.byteLength/4;
+ // A stall followed by a burst must not permanently extend the playout queue.
+ if(playTime+frames/rate>now+lead+backlog+.004||queued.size>=40)forgetAudio();
+ if(playTime<now+.003)playTime=now+lead;
+ const buf=context.createBuffer(2,frames,rate),l=buf.getChannelData(0),r=buf.getChannelData(1);
+ mix(pcm,rate,l,r);
+ const src=context.createBufferSource();src.buffer=buf;src.connect(context.destination);
+ src.onended=()=>queued.delete(src);
+ src.start(playTime);queued.add(src);playTime+=buf.duration
+}
+async function audioLoop(context,signal){
+ try{
+ const r=await fetch(lead>.05?'/audio?buffer=stable':'/audio',{signal});if(!r.ok)throw Error();
+ const reader=r.body.getReader();let stash=new Uint8Array(0);
+ while(!signal.aborted){
+ const {value,done}=await reader.read();if(done)break;
+ let bytes=value;
+ if(stash.length){bytes=new Uint8Array(stash.length+value.length);bytes.set(stash);bytes.set(value,stash.length)}
+ const view=new DataView(bytes.buffer,bytes.byteOffset,bytes.length);let off=0;
+ const parts=[];let span=0;
+ while(bytes.length-off>=8){
+ const n=view.getUint32(off,true),hz=view.getUint32(off+4,true);
+ if(!n||n%4||n>65536||!(hz===32000||hz===48000))throw Error();
+ if(bytes.length-off<8+n)break;
+ if(context.state==='running'&&!signal.aborted){
+  const duration=n/(4*hz);
+  parts.push([new DataView(bytes.buffer,bytes.byteOffset+off+8,n),hz,duration]);
+  span+=duration;
+ }
+ off+=8+n
+ }
+ let first=0;
+ while(first+1<parts.length&&span>backlog+.00001)span-=parts[first++][2];
+ for(let i=first;i<parts.length;i++)schedule(parts[i][0],parts[i][1],context);
+ stash=bytes.slice(off)
+ }
+ }catch{}
+ if(!signal.aborted&&!ended)stop()
+}
+function stop(){
+ if(control)control.abort();forgetAudio();if(ac)ac.close();ac=null;control=null;playTime=0;amp=0;
+ el('listen').textContent='音を聴く';el('listen').setAttribute('aria-pressed','false');el('monitor').textContent='プレビューは消音中'
+}
+function start(){
+ if(ended)return;
+ try{ac=new AudioContext({latencyHint:'interactive',sampleRate:48000});control=new AbortController();
+ ac.resume().catch(()=>{});audioLoop(ac,control.signal);
+ el('listen').textContent='消音する';el('listen').setAttribute('aria-pressed','true');el('monitor').textContent=lead>.05?'音声オン（安定）':'音声オン（低遅延）'}
+ catch{stop();el('monitor').textContent='ブラウザの音声再生設定を確認してください'}
+}
+el('listen').onclick=()=>ac?stop():start();
+if(!obs)health();
+window.addEventListener('pagehide',finish);
+readSettings().then(()=>{
+ if(ended)return;
+ if(obs&&query.get('mute')!=='1'){
+  start();document.addEventListener('click',()=>ac?.resume());
+ }
+ video();
+});
+</script></body></html>
