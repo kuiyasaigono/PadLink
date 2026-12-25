@@ -117,7 +117,7 @@ def check_screen(pages, tone, timeout=4):
 
 def check(browser, shots, errors):
     pages = {}
-    for name, path in (("preview",""), ("OBS", "obs?mute=1")):
+    for name, path in (("preview",""), ("OBS", "obs?mute=1&decode=canvas")):
         # Chromium / OBS do not share origin storage in real use.
         context = browser.new_context(viewport={"width":1280,"height":1000}, service_workers="block")
         context.route("**/*", lambda route: route.continue_() if route.request.url.startswith(BASE) else route.abort())

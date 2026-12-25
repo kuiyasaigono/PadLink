@@ -75,7 +75,7 @@ def check_patch(pages, expected):
 
 def test(browser, udp, fixtures):
     errors, pages = [], {}
-    for name, path in (("obs", "obs?mute=1"), ("preview", "")):
+    for name, path in (("obs", "obs?mute=1&decode=canvas"), ("preview", "")):
         context = browser.new_context(viewport={"width":1280,"height":1000},
                                       service_workers="block")
         context.route("**/*", lambda route: route.continue_()

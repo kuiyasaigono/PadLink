@@ -1,8 +1,8 @@
-PadLink PC 0.6 - GPL-3.0. Go 1.27.5, standard library only.
+PadLink PC 0.7 - GPL-3.0. Go 1.27.5, standard library only.
 From Source/PC in a POSIX shell:
 go test -buildvcs=false .
 go vet -buildvcs=false .
-CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -buildvcs=false -trimpath -ldflags="-s -w" -o PadLink06.exe .
+CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -buildvcs=false -trimpath -ldflags="-s -w" -o PadLink07.exe .
 Optional checks in Linux with Node, Python, Pillow, Playwright and Chromium:
 node levels_test.js
 node clock_test.js
@@ -12,6 +12,8 @@ python3 measure.py ./receiver --hq
 CHROMIUM_PATH=/path/to/chromium python3 hq_check.py ./receiver
 CHROMIUM_PATH=/path/to/chromium python3 loop_check.py ./receiver
 
+CHROMIUM_PATH=/path/to/chromium python3 obs_check.py ./receiver
+PADLINK_TEST_LIVE=1 go test -buildvcs=false -count=1 -run TestLive -v .  # FFmpeg
 CHROMIUM_PATH=/path/to/chromium python3 pixels_check.py
 CHROMIUM_PATH=/path/to/chromium python3 sync_check.py  # also needs ffmpeg with libvpx
 CHROMIUM_PATH=/path/to/chromium python3 latency_check.py ./receiver
@@ -24,3 +26,14 @@ index.html is embedded at build time. It includes receiver-side sRGB and
 half-strength display mapping as in PadRec 0.12.0 (GPL-3.0-or-later).
 Synthetic samples in the optional tests are for transport and numeric
 verification only. No audio files are needed or played.
+
+obs_check.py exercises the default /obs page, including the JPEG image path,
+OBS detection on / with document.hidden, disconnects, and a muted test client.
+It samples actual Chromium screenshots with 2D canvas, ImageDecoder and
+createImageBitmap disabled. loop_check.py and hq_check.py exercise the
+regular preview and the optional /obs?decode=canvas canvas renderer.
+
+The /live.mkv route is an optional non-seekable Matroska stream for OBS
+Media Source. It copies original MJPEG + 48 kHz signed LE stereo PCM and
+does not apply browser brightness or gain. FFmpeg is for development tests
+only. No OBS installation or external codec library is linked into the EXE.

@@ -298,6 +298,8 @@ func serve(w http.ResponseWriter, r *http.Request) {
 	switch r.URL.Path {
 	case "/settings":
 		adjustment.handle(w, r)
+	case "/live.mkv":
+		liveStream(w, r)
 	case "/video":
 		videoStream(w, r)
 	case "/audio":
@@ -352,7 +354,7 @@ func main() {
 	}
 	c.SetReadBuffer(2 << 20)
 	adjustment.active = loadLevels()
-	fmt.Println("PADLINK 0.6   /   PC IPv4")
+	fmt.Println("PADLINK 0.7   /   PC IPv4")
 	ips, _ := net.InterfaceAddrs()
 	for _, a := range ips {
 		if ip, _, _ := net.ParseCIDR(a.String()); ip.To4() != nil && ip.IsPrivate() {
