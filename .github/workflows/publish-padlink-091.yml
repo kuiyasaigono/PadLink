@@ -8,7 +8,7 @@ permissions:
   contents: write
 jobs:
   publish:
-    if: github.repository == 'kuiyasaigono/PadLink' && github.event.before == 'cd6655dfa1108e8ac15437259ac5fcb22ac1cbcd'
+    if: github.repository == 'kuiyasaigono/PadLink' && github.event.before == '42e2f5ae50cc38ca2d8a2bf142b896a1db7e1edc'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -20,8 +20,10 @@ jobs:
         run: |
           set -euo pipefail
           repo="$GITHUB_REPOSITORY"
+          git init --bare -q "$RUNNER_TEMP/padlink.git"
+          git --git-dir="$RUNNER_TEMP/padlink.git" fetch -q --no-tags --depth=1 "https://github.com/$repo.git" "$TARGET"
           for f in PadLink-v0.9.1.zip RELEASE.md; do
-            gh api -H 'Accept: application/vnd.github.raw+json' "repos/$repo/contents/$f?ref=$TARGET" > "$f"
+            git --git-dir="$RUNNER_TEMP/padlink.git" show "$TARGET:$f" > "$f"
           done
           echo '5ee9c01ee1b08a156495b3533fcbce49a5ee2c2088138e1c7f037320867051b8  PadLink-v0.9.1.zip' | sha256sum -c -
           echo '5082598b2dc0c89379af2b284c5da3b5e3f3cb016012e1c6e71f34582e7f532f  RELEASE.md' | sha256sum -c -
