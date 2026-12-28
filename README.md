@@ -1,6 +1,13 @@
-# PadLink v0.8.0
+# PadLink v0.9.1
 
 🇯🇵 日本語 | 🇺🇸 English below
+
+**[PadLink v0.9.1 — ダウンロード / Download](https://github.com/kuiyasaigono/PadLink/raw/refs/heads/main/PadLink-v0.9.1.zip)** · [リリースノート / Release notes](RELEASE.md)
+
+Windows x64 · macOS 12+ (Intel / Apple silicon) · Linux x86_64 · Wii U (Aroma)
+
+Wii U版0.7を使っている場合はPC側だけ更新してください。  
+If you already have Wii U plugin 0.7, update only the receiver.
 
 ---
 
@@ -36,18 +43,18 @@ GamePad用のキャプチャーボードを用意することなく、PCでGameP
 
 - Aroma導入済みのWii U
 - Wii U GamePad
-- Windows 11（64bit）
+- Windows x64、macOS 12以降（Intel・Appleシリコン）、Linux x86_64のいずれか
 - SDカード
 - Wii UとPCが同じLANに接続されていること
 - OBS Studio（録画・配信する場合）
 
 ### 📥 導入方法
 
-1. 下のAssetsから `PadLink-v0.8.0.zip` をダウンロードします。
+1. ページ上部のリンクから `PadLink-v0.9.1.zip` をダウンロードします。
 2. ZIPファイルを解凍します。
 3. SDフォルダー内のwiiuフォルダーをSDカードのルートにコピーします。
 4. Wii UをAromaで起動します。
-5. PCフォルダー内の `PadLink06.exe` を起動します。
+5. `Windows/PadLink.exe`、`macOS/PadLink`、`Linux/PadLink` のうち、自分のOSに合った受信ソフトを起動します。
 6. ブラウザで `http://127.0.0.1:32146/` を開きます。
 7. Wii U側のPadLink設定でPCのIPアドレスを指定します。
 8. L＋R＋十字キー上で配信を開始します。
@@ -83,6 +90,9 @@ GamePad用のキャプチャーボードを用意することなく、PCでGameP
 - 幅 854
 - 高さ 480
 
+軽量表示（解像度と音声を維持し、ブラウザ側の映像を最大15fpsに制限）  
+`http://127.0.0.1:32146/obs?lite=1`
+
 映像のみ使用する場合
 `http://127.0.0.1:32146/obs?mute=1`
 
@@ -95,7 +105,7 @@ GamePad用のキャプチャーボードを用意することなく、PCでGameP
 
 プログラムの設計、ソースコードの作成、機能の実装、不具合の修正、最適化、テスト、ドキュメントの作成などにAIを使用しています。
 
-開発過程では実機での動作確認や模擬テストを行っていますが、本バージョンのすべての機能が実機で検証されているわけではありません。
+v0.9.1はLinux上で模擬データを使い、Chromiumで表示と再接続を確認しました。Windows版とMac版はビルドとファイル検査を行いました。Windows・Mac実機、OBS本体での動作は未確認です。
 
 ### ⚠️ 注意事項
 
@@ -146,18 +156,18 @@ You can also combine PadLink with a conventional capture card to record or strea
 
 - Wii U with Aroma installed
 - Wii U GamePad
-- Windows 11 (64-bit)
+- Windows x64, macOS 12+ (Intel or Apple silicon), or Linux x86_64
 - SD card
 - Wii U and PC connected to the same local network
 - OBS Studio (optional, for recording or streaming)
 
 ### 📥 Installation
 
-1. Download `PadLink-v0.8.0.zip` from the Assets section below.
+1. Download `PadLink-v0.9.1.zip` using the link at the top of this page.
 2. Extract the ZIP file.
 3. Copy the wiiu folder inside the SD folder to the root of your SD card.
 4. Boot your Wii U with Aroma.
-5. Run `PadLink06.exe` from the PC folder.
+5. Run `Windows/PadLink.exe`, `macOS/PadLink`, or `Linux/PadLink` for your OS. On Linux use `chmod +x Linux/PadLink` if the execute bit was lost.
 6. Open `http://127.0.0.1:32146/` in your browser.
 7. Open the Aroma configuration menu on your Wii U and select PadLink.
 8. Set PC address to Manual and enter your PC's local IPv4 address using Manual IP 1–4.
@@ -193,6 +203,9 @@ Add a Browser Source with the following settings.
 - Width 854
 - Height 480
 
+Lite mode (up to 15 fps in the browser, same resolution and audio)  
+`http://127.0.0.1:32146/obs?lite=1`
+
 Video only
 `http://127.0.0.1:32146/obs?mute=1`
 
@@ -205,7 +218,7 @@ This software was developed with the assistance of generative AI (OpenAI ChatGPT
 
 AI was used extensively throughout the development process, including software design, source code generation, feature implementation, debugging, optimization, testing, and documentation.
 
-Hardware testing and simulated tests have been performed during development. However, this particular release has not been fully verified on physical hardware.
+Version 0.9.1 was tested in Chromium on Linux with simulated data. The Windows and macOS builds were compiled and inspected. This release has not been run on Windows or macOS hardware or in OBS Studio.
 
 ### ⚠️ Disclaimer
 
@@ -228,9 +241,9 @@ If you encounter any issues or have feature requests, please report them through
 
 | Component | Version |
 |---|---|
-| PadLink Package | v0.8.0 |
+| PadLink Package | v0.9.1 |
 | Wii U Plugin | v0.7 |
-| Windows Receiver | v0.6 |
+| Windows / macOS / Linux Receiver | v0.9.1 |
 
 ## 📜 License
 

@@ -354,7 +354,7 @@ func main() {
 	}
 	c.SetReadBuffer(2 << 20)
 	adjustment.active = loadLevels()
-	fmt.Println("PADLINK 0.7   /   PC IPv4")
+	fmt.Println("PADLINK 0.9.1   /   PC IPv4")
 	ips, _ := net.InterfaceAddrs()
 	for _, a := range ips {
 		if ip, _, _ := net.ParseCIDR(a.String()); ip.To4() != nil && ip.IsPrivate() {
@@ -363,6 +363,7 @@ func main() {
 		}
 	}
 	fmt.Println("Preview http://127.0.0.1:32146/   OBS http://127.0.0.1:32146/obs")
+	fmt.Println("Low CPU: http://127.0.0.1:32146/obs?lite=1")
 	fmt.Println("Auto-stop after 60 s before first media, 180 s idle after media. Ctrl+C to stop.")
 	l, e := net.Listen("tcp4", "127.0.0.1:32146")
 	if e != nil {

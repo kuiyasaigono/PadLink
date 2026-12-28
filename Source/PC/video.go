@@ -63,6 +63,7 @@ func clearVideoLocked() {
 }
 
 type videoCursor struct {
+	lite             bool
 	lastID, reset    uint64
 	showing          bool
 	phase, clearedAt time.Time
@@ -92,7 +93,11 @@ func (c *videoCursor) next(now time.Time, f frame, id, reset uint64) ([]byte, ti
 	if c.phase.Before(now) {
 		c.phase = now
 	}
-	c.phase = c.phase.Add(videoInterval)
+	period := videoInterval
+	if c.lite {
+		period = time.Second / 15
+	}
+	c.phase = c.phase.Add(period)
 	c.showing = true
 	c.lastID = id
 	return f.data, 0
@@ -109,13 +114,14 @@ func videoStream(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	videoClients[ch] = struct{}{}
-	cursor := videoCursor{reset: clearSerial}
+	cursor := videoCursor{reset: clearSerial, lite: r.URL.Query().Get("lite") == "1"}
 	mu.Unlock()
 	defer func() { mu.Lock(); delete(videoClients, ch); mu.Unlock() }()
 	w.Header().Set("Content-Type", "application/octet-stream")
 	w.WriteHeader(http.StatusOK)
 	ctl := http.NewResponseController(w)
-	timer := time.NewTimer(time.Second)
+	timer := time.NewTimer(time.Hour)
+	timer.Stop()
 	defer timer.Stop()
 	var header [4]byte
 	for r.Context().Err() == nil {
@@ -129,6 +135,10 @@ func videoStream(w http.ResponseWriter, r *http.Request) {
 			case <-r.Context().Done():
 				return
 			case <-ch:
+				// Drain the outstanding timer on pre-1.23 Go as well.
+				if !timer.Stop() {
+					<-timer.C
+				}
 			case <-timer.C:
 			}
 			continue

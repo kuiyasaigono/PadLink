@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="icon" href="data:,"><title>PadLink 0.7 • Wii U GamePad</title>
+<link rel="icon" href="data:,"><title>PadLink 0.9.1 • Wii U GamePad</title>
 <style>
 *{box-sizing:border-box}
 :root{color-scheme:dark;--accent:#66eace;--sub:#a8bcd2;--line:#2a3c50;--panel:#132338}
@@ -43,7 +43,7 @@ if(!obs&&location.pathname==='/'&&query.get('preview')!=='1'){
  window.addEventListener('obsSourceActiveChanged',detectOBS);
 }
 </script>
-<header><div><b>PADLINK</b>Wii U GamePad　<small>PC 0.7</small></div><span id="sender">接続待ち</span></header>
+<header><div><b>PADLINK</b>Wii U GamePad　<small>PC 0.9.1</small></div><span id="sender">接続待ち</span></header>
 <main><canvas width="854" height="480"></canvas><div id="picture"></div><div id="wait">映像を待っています</div></main>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
 <defs><filter id="lightMap" x="0%" y="0%" width="100%" height="100%" color-interpolation-filters="sRGB">
@@ -52,6 +52,7 @@ if(!obs&&location.pathname==='/'&&query.get('preview')!=='1'){
 <footer>
 <nav><button id="listen" aria-pressed="false">音を聴く</button><span class="small" id="monitor">プレビューは消音中</span><a href="/sync" target="_blank" rel="noopener">キャプボと同期</a><button id="shot" disabled>スクショ保存</button></nav>
 <div id="obsSource"><b>OBS ブラウザ</b><code id="obsUrl">http://127.0.0.1:32146/obs</code><small>854 × 480</small><button id="copy">URLをコピー</button></div>
+<div class="tools"><span id="mode"></span><a id="toggleMode" href="/?lite=1">軽量表示に切替</a></div>
 <div class="mixer">
 <div>
 <div class="ticks"><label for="volume">音量</label><output id="vol" for="volume">100%</output></div>
@@ -71,6 +72,7 @@ if(!obs&&location.pathname==='/'&&query.get('preview')!=='1'){
 <p>GamePadで L ＋ R ＋ 十字キー上 を押すと開始・停止します。Wii U版0.6以降ではソフトを切り替えると対応画面で自動再開します。映したくない画面を開く前に停止してください。</p>
 <p>Wii U版0.7では、L＋十字キー下＋マイナス → PadLink → Video quality で画質を変更できます。映像が途切れるときは「640x360 / 30」、文字の細かさを保ちたいときは「HQ 854x480 / 15」を試してください。</p>
 <p>OBSは「ブラウザ」を追加し、上のURLとサイズを設定します。受信ソフトを後から起動した場合は、ソースのプロパティでページを再読み込みします。</p>
+<p>軽量表示では映像だけを最大15fpsにします。OBSにも反映するには、このページの「URLをコピー」で取得したURLをOBSに貼り付けます。切り替えると確認用の音は消音に戻ります。</p>
 <p>古いURL（/obs?decode=classic）でも新しい画像表示で動作します。接続確認には <code>http://127.0.0.1:32146/obs?debug=1</code> を使えます。待機時に文字が出るので、録画前に通常のURLに戻してください。</p>
 <p>映像には同期用の待ち時間を追加しません。キャプボとの差は「キャプボと同期」で調べられます。音切れが続く場合は、使うページのURLの末尾に <code>?buffer=stable</code> を付けます。</p>
 <p>OBSで音声を管理する場合は「OBSで音声を制御」をオンにし、プレビューは消音のままにします。テレビの音と重なる場合はどちらかをミュートしてください。</p>
@@ -86,6 +88,15 @@ if(direct)document.body.classList.add('media');
 // The normal OBS route does not need a GPU surface, a canvas or WebCodecs.
 const canvas=document.querySelector('canvas'),ctx=direct?null:canvas.getContext('2d',{willReadFrequently:true});
 const stage=direct?null:document.createElement('canvas'),readback=stage?.getContext('2d',{willReadFrequently:true,alpha:false});
+const lite=query.get('lite')==='1';
+el('mode').textContent=lite?'軽量表示（最大15fps）　解像度と音声はそのまま':'通常表示（目標30fps）';
+if(lite){
+ el('obsUrl').textContent+='?lite=1';
+ el('toggleMode').textContent='通常表示に戻す';
+}
+const altMode=new URL(location.href);
+if(lite)altMode.searchParams.delete('lite');else altMode.searchParams.set('lite','1');
+el('toggleMode').href=altMode.href;
 el('copy').onclick=async()=>{
  try{await navigator.clipboard.writeText(el('obsUrl').textContent);el('copy').textContent='コピーしました'}
  catch{const range=document.createRange();range.selectNodeContents(el('obsUrl'));const sel=window.getSelection();sel.removeAllRanges();sel.addRange(range);el('copy').textContent='Ctrl＋Cでコピー'}
@@ -184,7 +195,16 @@ async function decodeJPEG(jpeg){
   }catch{decodeErrors++}
   finally{frame?.close();decoder?.close()}
  }
- return createImageBitmap(new Blob([jpeg],{type:'image/jpeg'}));
+ const blob=new Blob([jpeg],{type:'image/jpeg'});
+ if(typeof createImageBitmap==='function'){
+  try{return await createImageBitmap(blob)}catch{}
+ }
+ // Older WebKit can decode JPEG as an HTML image without ImageBitmap.
+ const url=URL.createObjectURL(blob),img=new Image();
+ try{
+  await new Promise((ok,fail)=>{img.onload=ok;img.onerror=fail;img.src=url});
+  return img;
+ }finally{URL.revokeObjectURL(url)}
 }
 function renderImage(image){
  if(canvas.width!==image.width||canvas.height!==image.height){
@@ -223,14 +243,14 @@ async function showJPEG(jpeg,gen){
   });
   if(ended||gen!==generation)return false;
   if(!loaded||!img.naturalWidth||!img.naturalHeight||img.naturalWidth>864||img.naturalHeight>480)throw Error('JPEG');
-  picture.replaceChildren(img);
+  picture.textContent="";picture.appendChild(img);
   if(activeURL)URL.revokeObjectURL(activeURL);
   activeURL=src;keep=true;el('wait').hidden=true;return true;
  }finally{if(!keep)URL.revokeObjectURL(src)}
 }
 function clearImage(){
  loadingCancel?.();
- if(activeURL){picture.replaceChildren();URL.revokeObjectURL(activeURL);activeURL=null}
+ if(activeURL){picture.textContent="";URL.revokeObjectURL(activeURL);activeURL=null}
  raw=null;ctx?.clearRect(0,0,canvas.width,canvas.height);el('wait').hidden=false;el('shot').disabled=true;
 }
 el('shot').onclick=()=>{
@@ -325,7 +345,7 @@ async function health(){
  }catch{
   el('sender').textContent='受信ソフトに再接続中';el('fps').textContent='';el('audio').textContent='';
   el('video').textContent='接続確認中';el('video').classList.remove('live');
-  el('help').textContent='PCで PadLink07.exe が起動中か確認してください。起動後に自動で再接続します。';
+  el('help').textContent='PCでPadLinkが起動中か確認してください。起動後に自動で再接続します。';
   setupDone=false;
  }
  if(!ended)setTimeout(health,1200)
@@ -380,7 +400,7 @@ async function video(){
   if(performance.now()-lastPacket>4200)conn.abort();
  },1500);
  try{
-  const r=await fetch('/video',{signal:conn.signal,cache:'no-store'});
+  const r=await fetch(lite?'/video?lite=1':'/video',{signal:conn.signal,cache:'no-store'});
   if(r.status===429)msg='映像の接続数が上限です。使っていないプレビューやOBSソースを閉じてください';
   if(!r.ok)throw Error('stream');
   const reader=r.body.getReader(),hdr=new Uint8Array(4),view=new DataView(hdr.buffer);

@@ -213,3 +213,22 @@ func TestVideoGuards(t *testing.T) {
 		}
 	}
 }
+
+func TestLiteFPS(t *testing.T) {
+	c := videoCursor{lite: true}
+	start := time.Now()
+	count := 0
+	for i := 0; i < 300; i++ {
+		t0 := start.Add(time.Duration(i) * time.Second / 30)
+		data, _ := c.next(t0, frame{[]byte{1}, t0}, uint64(i+1), 0)
+		if data != nil {
+			count++
+		}
+	}
+	if count != 150 {
+		t.Fatal("lite count", count)
+	}
+	if data, wait := c.next(start.Add(10*time.Second), frame{}, 300, 1); len(data) != 0 || wait != 0 {
+		t.Fatal("lite did not clear")
+	}
+}
